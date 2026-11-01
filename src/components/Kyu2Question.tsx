@@ -506,12 +506,6 @@ export function Kyu2Question({
             </span>
           )}
         </div>
-        {memo && !revealed && (
-          <div className="k2-memo-last">
-            <div className="k2-ex-h">前回の振り返りメモ</div>
-            <p className="k2-p">{memo}</p>
-          </div>
-        )}
         {data.problem.map((block, b) => (
           <Block block={block} key={b} />
         ))}
@@ -657,7 +651,7 @@ export function Kyu2Question({
               <span className="k2-ex-h">振り返りメモ</span>
               <textarea
                 value={memo}
-                placeholder="間違えた理由・次に気をつけること。次にこの大問を開くと、問題の上に出ます"
+                placeholder="間違えた理由・次に気をつけること。次にこの大問を解いた後、答え合わせでまたここに出ます"
                 onChange={(e) => writeMemo(e.target.value)}
               />
             </label>
