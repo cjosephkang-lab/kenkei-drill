@@ -261,7 +261,7 @@ export function Today({
           記録を読み込む
         </button>
         <button className="link" onClick={onLock}>
-          鍵を削除してロック
+          キーを削除してロック
         </button>
       </div>
       <p className="footnote">

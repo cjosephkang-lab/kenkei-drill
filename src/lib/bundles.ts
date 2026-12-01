@@ -25,7 +25,7 @@ export const loadExamBundle = (dataBaseUrl: string, exam: IndexExam, key: Crypto
   if (cached) return cached;
   const request = fetch(`${dataBaseUrl}/${exam.id}.bin`)
     .then((response) => {
-      if (!response.ok) throw new Error(`データ束の取得に失敗しました: ${response.status}`);
+      if (!response.ok) throw new Error(`データファイルの取得に失敗しました: ${response.status}`);
       return response.arrayBuffer();
     })
     .then((raw) => decryptBundleWithKey(raw, key))
@@ -36,7 +36,7 @@ export const loadExamBundle = (dataBaseUrl: string, exam: IndexExam, key: Crypto
 
 export const verifyPassword = async (dataBaseUrl: string, exam: IndexExam, password: string): Promise<CryptoKey> => {
   const response = await fetch(`${dataBaseUrl}/${exam.id}.bin`);
-  if (!response.ok) throw new Error(`データ束の取得に失敗しました: ${response.status}`);
+  if (!response.ok) throw new Error(`データファイルの取得に失敗しました: ${response.status}`);
   const raw = await response.arrayBuffer();
   const salt = new Uint8Array(raw.slice(0, 16));
   const key = await deriveKey(password, salt);
