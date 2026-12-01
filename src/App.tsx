@@ -111,7 +111,7 @@ function App() {
   };
   const files = useRecordFiles(records, persist, setError);
   const lock = () => {
-    if (!window.confirm("鍵を削除してロックしますか？")) return;
+    if (!window.confirm("キーを削除してロックしますか？")) return;
     localStorage.removeItem(KEY_STORAGE);
     window.location.reload();
   };
@@ -141,7 +141,7 @@ function App() {
     try {
       await loadQuestion(metadata);
     } catch {
-      setError("読み込みに失敗しました。データ束と鍵を確認してください。");
+      setError("読み込みに失敗しました。データファイルとキーを確認してください。");
     } finally {
       setLoading(false);
     }

@@ -280,7 +280,7 @@ function Seisan({
   return (
     <>
       <p className="k2-note">
-        整理記入の仕訳を1つずつ打つと、下の精算表が埋まります。科目は精算表の科目から選びます。
+        整理記入の仕訳を1つずつ入力すると、下の精算表が埋まります。科目は精算表の科目から選びます。
       </p>
       {Array.from({ length: count }, (_, n) => (
         <div className="k2-entry" key={n}>
@@ -334,8 +334,8 @@ function CostTable({
     <>
       <p className="k2-note">
         {costKind(part) === "kobetsu"
-          ? "工事ごとに打つと、完成・未成の行と計の列はアプリが足します。"
-          : "部門費合計と、補助部門から各部門へ配る額を打つと、配る総額・合計・配賦金額はアプリが足します。"}
+          ? "工事ごとに入力すると、完成・未成の行と計の列はアプリが足します。"
+          : "部門費合計と、補助部門から各部門へ配賦する額を入力すると、配賦総額・合計・配賦金額はアプリが足します。"}
       </p>
       {costCards(part, i).map((card) => (
         <div className="k2-entry" key={card.title}>

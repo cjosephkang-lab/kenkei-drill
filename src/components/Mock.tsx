@@ -105,7 +105,7 @@ export function Mock({
         value > mock[i].points,
     );
     if (invalid) {
-      setMessage("すべての大問に、0から配点までの点数を入れてください。");
+      setMessage("すべての大問に、0から配点までの点数を入力してください。");
       return;
     }
     const total = values.reduce((sum, value) => sum + value, 0);
@@ -201,7 +201,7 @@ export function Mock({
       {phase === "grading" && (
         <>
           <p className="note">
-            解答と解説を見て、大問ごとに点数を入れてください。
+            解答と解説を見て、大問ごとに点数を入力してください。
           </p>
           {mock.map((question) => (
             <div className="card" key={question.id}>
