@@ -72,7 +72,7 @@ function Block({ block }: { block: Kyu2Block }) {
   );
 }
 
-// TAC の解説の1節。「Claude に聞く」は、問題・答え・この解説を1つの文にして claude.ai を開く（サブスクの Claude で聞ける）
+// TAC の解説の1節。「ChatGPT に聞く」は、問題・答え・この解説を1つの文にして chatgpt.com を開く（サブスクの ChatGPT で聞ける）
 function Explain({
   section,
   onAsk,
@@ -89,7 +89,7 @@ function Explain({
         <Block block={block} key={b} />
       ))}
       <button className="k2-ask" onClick={onAsk}>
-        この解説を Claude に聞く
+        この解説を ChatGPT に聞く
       </button>
     </div>
   );
@@ -620,14 +620,14 @@ export function Kyu2Question({
             ))}
             {asked?.ok && (
               <p className="k2-note">
-                Claude の入力欄に質問を入れました。送信ボタンを押すと聞けます。入っていなければ、コピー済みなので貼り付けてください。
+                ChatGPT の入力欄に質問を入れました。送信ボタンを押すと聞けます。入っていなければ、コピー済みなので貼り付けてください。
               </p>
             )}
             {asked && !asked.ok && (
               <div className="k2-note">
                 コピーできませんでした。下の文を長押しで全部選んでコピーし、
-                <a href="https://claude.ai/new" target="_blank" rel="noreferrer">
-                  Claude
+                <a href="https://chatgpt.com/" target="_blank" rel="noreferrer">
+                  ChatGPT
                 </a>
                 に貼り付けてください。
                 <textarea className="k2-ask-text" readOnly value={asked.text} />

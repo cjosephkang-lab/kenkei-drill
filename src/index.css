@@ -65,7 +65,7 @@ button,input,select { font:inherit; } button { -webkit-tap-highlight-color:trans
 .k2-cell-code { width:120px; }.k2-input td.ok .k2-cell-code { border-color:var(--ok); background:var(--ok-soft); }.k2-input td.ng .k2-cell-code { border-color:var(--ng); background:var(--ng-soft); }
 .k2-acc-pick .sym { height:auto; font-weight:400; }.k2-acc-pick .sym.ok b,.k2-acc-pick .sym.picked b { color:inherit; }
 
-/* 2級: TAC の解説（文字）と Claude に聞く */
+/* 2級: TAC の解説（文字）と ChatGPT に聞く */
 .k2-ex { margin-top:12px; padding:12px 14px; border:1px solid var(--hair); border-left:3px solid var(--acc-line); border-radius:var(--rs); background:var(--sf); }
 .k2-ex-h { color:var(--ink2); font-size:12px; font-weight:700; }
 .k2-ex .k2-p { margin:6px 0; white-space:pre-line; }

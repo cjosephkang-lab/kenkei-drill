@@ -1,4 +1,4 @@
-// 2級の解説: TAC の解説を答える欄ごとに割り当て、Claude に聞く文を作る
+// 2級の解説: TAC の解説を答える欄ごとに割り当て、ChatGPT に聞く文を作る
 import { accountNames, type Kyu2Block, type Kyu2Data, type Kyu2Explain } from "./kyu2";
 
 // 解説が対応する欄。label が同じ欄、無ければ「問２」→「問２ 1」「問２ 2」…のように、その label で始まる欄すべて
@@ -67,11 +67,11 @@ export const askPrompt = (data: Kyu2Data, where: string, section: Kyu2Explain) =
     ...section.blocks.map(blockText),
   ].join("\n");
 
-// claude.ai は ?q= の文を入力欄に入れる（送信はボタンを押す。自動では送られない）。
-// Chrome で約4万5千字の URL まで末尾まで入ることを確かめた（2026-11-01）。解説は最長でも約2万2千字なので全部入る。
+// chatgpt.com は ?q= の文を入力欄に入れる（送信はボタンを押す。自動では送られない）。
+// Chrome で約2万7千字の URL まで末尾まで入ることを確かめた（2026-12-15）。解説は最長でも約2万2千字なので全部入る。
 // それより長い時だけ新しい会話を開き、コピーした文を貼り付けてもらう
-const MAX_URL = 32000;
+const MAX_URL = 26000;
 export const askUrl = (text: string) => {
-  const url = `https://claude.ai/new?q=${encodeURIComponent(text)}`;
-  return url.length <= MAX_URL ? url : "https://claude.ai/new";
+  const url = `https://chatgpt.com/?q=${encodeURIComponent(text)}`;
+  return url.length <= MAX_URL ? url : "https://chatgpt.com/";
 };

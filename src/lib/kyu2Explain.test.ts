@@ -93,7 +93,7 @@ describe("解説を答える欄に割り当てる", () => {
   });
 });
 
-describe("Claude に聞く文", () => {
+describe("ChatGPT に聞く文", () => {
   it("問題・その欄の正しい答え・解説を入れる", () => {
     const text = askPrompt(data, "第38回 第1問", data.explain![2]);
     expect(text).toContain("第38回 第1問");
@@ -120,9 +120,9 @@ describe("Claude に聞く文", () => {
 
   it("いちばん長い解説（URL で約2万2千字）まで入力欄に入れ、それより長すぎる文だけ新しい会話を開く", () => {
     expect(askUrl("短い")).toBe(
-      `https://claude.ai/new?q=${encodeURIComponent("短い")}`,
+      `https://chatgpt.com/?q=${encodeURIComponent("短い")}`,
     );
     expect(askUrl("あ".repeat(2600))).toContain("?q=");
-    expect(askUrl("あ".repeat(4000))).toBe("https://claude.ai/new");
+    expect(askUrl("あ".repeat(4000))).toBe("https://chatgpt.com/");
   });
 });
