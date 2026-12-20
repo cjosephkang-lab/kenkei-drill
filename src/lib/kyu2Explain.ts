@@ -50,9 +50,13 @@ const askParts = (data: Kyu2Data, section: Kyu2Explain) => {
   return parts.length ? parts : data.parts.map((_, i) => i);
 };
 
+// 手元の電卓（キーは実機の写真で確認。2026-12-21）。買い替えたらここを書き換える
+const CALCULATOR = "カシオ MW-12A（12桁。GTキーとラウンドセレクターはなく、メモリーは M+・M−・MRC の3キー。00・▶（桁下げ）・%・√・税込・税抜キーあり）";
+
 export const askPrompt = (data: Kyu2Data, where: string, section: Kyu2Explain) =>
   [
     `建設業経理士2級の過去問（${where}「${data.title}」）を勉強しています。下の TAC の解説を、初めて学ぶ人にもわかるように、かみ砕いて説明してください。なぜその仕訳・計算になるのかを一歩ずつお願いします。`,
+    `計算がある時は、手元の電卓 ${CALCULATOR} で、メモを取らずに答えまで打てる打ち方を、キーを押す順番で示してください。`,
     "",
     "【問題】",
     ...data.problem.map(blockText),

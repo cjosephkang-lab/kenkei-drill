@@ -21,6 +21,7 @@ export type StudySession = {
   completedAt: string;
   score: number;
   points: number;
+  calcMiss?: true; // 2級の答え合わせで「計算ミスで落とした欄がある」に印を付けた回
 };
 export type RecordsState = {
   version?: 1;
@@ -125,6 +126,22 @@ export const addStudyRecord = (
   ...records,
   studySessions: [...records.studySessions, session],
 });
+// 直近 days 日の答え合わせの回数と、そのうち計算ミスの印がある回数。1回の答え合わせが複数の記録に分かれるので attemptId で1回にまとめる
+export const countCalcMisses = (
+  sessions: StudySession[],
+  subject: Subject,
+  now = new Date(),
+  days = 14,
+) => {
+  const since = now.getTime() - days * 86400000;
+  const attempts = new Map<string, boolean>();
+  for (const session of sessions) {
+    if (session.subject !== subject || new Date(session.completedAt).getTime() < since) continue;
+    const id = session.attemptId ?? `${session.questionId}:${session.completedAt}`;
+    attempts.set(id, Boolean(attempts.get(id) || session.calcMiss === true));
+  }
+  return { answered: attempts.size, missed: [...attempts.values()].filter(Boolean).length };
+};
 const localDateKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 

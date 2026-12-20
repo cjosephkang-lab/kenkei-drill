@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   addStudyRecord,
+  countCalcMisses,
   exportRecords,
   importRecords,
   loadRecords,
@@ -211,3 +212,36 @@ describe("localStorage記録", () => {
     );
   });
 });
+
+describe("計算ミスの集計", () => {
+  const session = (
+    attemptId: string,
+    completedAt: string,
+    extra: Partial<RecordsState["studySessions"][number]> = {},
+  ) => ({
+    questionId: attemptId,
+    subject: "kyu2" as const,
+    attemptId,
+    startedAt: completedAt,
+    completedAt,
+    score: 10,
+    points: 20,
+    ...extra,
+  });
+  const now = new Date("2026-12-21T12:00:00+09:00");
+
+  it("直近14日の2級の答え合わせを1回ずつ数え、計算ミスの印がある回を数える", () => {
+    const sessions = [
+      // 同じ回が2つの記録に分かれていても1回と数える
+      session("a", "2026-12-20T10:00:00+09:00", { calcMiss: true }),
+      session("a", "2026-12-20T10:30:00+09:00", { calcMiss: true }),
+      session("b", "2026-12-19T10:00:00+09:00"),
+      session("c", "2026-12-10T10:00:00+09:00", { calcMiss: true }),
+      // 14日より前と、1級の記録は数えない
+      session("d", "2026-12-01T10:00:00+09:00", { calcMiss: true }),
+      { ...session("e", "2026-12-20T10:00:00+09:00", { calcMiss: true }), subject: "genka" as const },
+    ];
+    expect(countCalcMisses(sessions, "kyu2", now)).toEqual({ answered: 3, missed: 2 });
+  });
+});
+

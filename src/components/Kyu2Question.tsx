@@ -22,6 +22,8 @@ const draftKey = (id: string) => `kenkei-drill.kyu2-draft.v1.${id}`;
 const revealedKey = (id: string) => `kenkei-drill.kyu2-revealed.v1.${id}`;
 // 記録した時の答え。前の問題に戻った時、打った答えと採点を見せる
 const answersKey = (id: string) => `kenkei-drill.kyu2-answers.v1.${id}`;
+// 計算ミスの印。答え合わせの印と同じく、開き直しても残し、記録したら消す
+const calcMissKey = (id: string) => `kenkei-drill.kyu2-calc-miss.v1.${id}`;
 const loadInputs = (key: string): Kyu2Inputs => {
   try {
     return JSON.parse(localStorage.getItem(key) ?? "{}");
@@ -390,7 +392,7 @@ export function Kyu2Question({
   elapsed: number;
   position: number;
   total: number;
-  onFinish: (score: number) => boolean;
+  onFinish: (score: number, calcMiss: boolean) => boolean;
   onBack: () => void;
   review: boolean; // 前の問題に戻って、記録済みの大問を見ている（記録は付け直さない）
   onPrev?: () => void;
@@ -409,6 +411,18 @@ export function Kyu2Question({
     () => review || localStorage.getItem(revealedKey(question.id)) === "1",
   );
   const [memo, setMemo] = useState(() => loadMemo(question.id));
+  // 落とした欄が電卓の打ち間違い・計算ミスだった回。ホームで直近14日の回数を出し、電卓の練習を増やすかを決める材料にする
+  const [calcMiss, setCalcMissState] = useState(
+    () => !review && localStorage.getItem(calcMissKey(question.id)) === "1",
+  );
+  const setCalcMiss = (value: boolean) => {
+    setCalcMissState(value);
+    try {
+      localStorage.setItem(calcMissKey(question.id), value ? "1" : "");
+    } catch {
+      // 保存できない端末では、開き直すと印が外れる
+    }
+  };
   const writeMemo = (text: string) => {
     setMemo(text);
     try {
@@ -461,7 +475,7 @@ export function Kyu2Question({
   const set = (key: string, value: string) =>
     setInputs((all) => ({ ...all, [key]: value }));
   const finish = () => {
-    if (!onFinish(graded.score)) return; // 記録できなかった時は下書きを残す
+    if (!onFinish(graded.score, calcMiss)) return; // 記録できなかった時は下書きを残す
     try {
       localStorage.setItem(answersKey(question.id), JSON.stringify(inputs));
       localStorage.removeItem(draftKey(question.id));
@@ -470,6 +484,7 @@ export function Kyu2Question({
       localStorage.removeItem(answersKey(question.id));
     }
     localStorage.removeItem(revealedKey(question.id));
+    localStorage.removeItem(calcMissKey(question.id));
   };
   const field = { inputs, set, revealed, result };
   const min = Math.floor(elapsed / 60);
@@ -646,6 +661,16 @@ export function Kyu2Question({
                   />
                 ))}
               </div>
+            )}
+            {!review && graded.correct < graded.total && (
+              <label className="k2-calc-miss">
+                <input
+                  type="checkbox"
+                  checked={calcMiss}
+                  onChange={(e) => setCalcMiss(e.target.checked)}
+                />
+                計算ミス（電卓の打ち間違いを含む）で落とした欄がある
+              </label>
             )}
             <label className="k2-memo">
               <span className="k2-ex-h">振り返りメモ</span>

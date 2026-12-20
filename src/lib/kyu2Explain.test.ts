@@ -126,3 +126,12 @@ describe("ChatGPT に聞く文", () => {
     expect(askUrl("あ".repeat(4000))).toBe("https://chatgpt.com/");
   });
 });
+
+describe("ChatGPT に聞く文に電卓の打ち方を頼む", () => {
+  it("手元の電卓の機種と、キーの順番での打ち方を頼む文が入る", () => {
+    const text = askPrompt(data, "第38回 第2問", data.explain![0]);
+    expect(text).toContain("カシオ MW-12A");
+    expect(text).toContain("キーを押す順番");
+  });
+});
+

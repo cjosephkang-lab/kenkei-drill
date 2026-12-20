@@ -36,6 +36,7 @@ export function completeQuestion(
   activeStudy: ActiveStudy | null,
   startedAt: string,
   now: string,
+  calcMiss = false,
 ): RecordsState {
   const previous = records.questionRecords[current.id];
   const ratio = current.points ? value / current.points : 0;
@@ -86,6 +87,7 @@ export function completeQuestion(
             completedAt: segment.completedAt,
             score: value,
             points: current.points,
+            ...(calcMiss ? { calcMiss: true as const } : {}),
           })
         : state,
     {

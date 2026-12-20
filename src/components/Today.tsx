@@ -1,6 +1,7 @@
 import type { IndexData } from "../lib/bundles";
 import { countModes, SUBJECT_ORDER, type QueueMode } from "../lib/schedule";
 import {
+  countCalcMisses,
   studyMinutesByDay,
   studyStreak,
   type RecordsState,
@@ -225,6 +226,20 @@ export function Today({
             </div>
           );
         })}
+        {grade === 2 && (() => {
+          const calc = countCalcMisses(records.studySessions, "kyu2");
+          return (
+            <>
+              <div className="board-sub">直近14日の計算ミス</div>
+              <div className="subject-row">
+                <span>計算ミスで落とした欄があった大問</span>
+                <span className="mono">
+                  {calc.missed}／{calc.answered}題
+                </span>
+              </div>
+            </>
+          );
+        })()}
         <div className="board-sub">直近7日の学習時間</div>
         {Object.entries(minutes)
           .sort()

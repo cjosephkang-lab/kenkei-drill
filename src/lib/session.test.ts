@@ -205,3 +205,24 @@ describe("前の問題に戻る", () => {
     expect(forwardSession(twice).index).toBe(2);
   });
 });
+
+describe("計算ミスの印", () => {
+  it("印を付けて記録すると、その回の学習記録すべてに計算ミスが残る", () => {
+    const two = {
+      ...active,
+      segments: [
+        { startedAt: "2026-10-30T00:50:00.000Z", completedAt: "2026-10-30T00:55:00.000Z" },
+        { startedAt: "2026-10-30T01:00:00.000Z" },
+      ],
+    };
+    const state = completeQuestion(records, question, 8, two, two.segments[0].startedAt, now, true);
+    expect(state.studySessions).toHaveLength(2);
+    expect(state.studySessions.every((s) => s.calcMiss === true)).toBe(true);
+  });
+
+  it("印を付けなければ計算ミスの項目を残さない", () => {
+    const state = completeQuestion(records, question, 8, active, active.segments[0].startedAt, now);
+    expect(state.studySessions[0]).not.toHaveProperty("calcMiss");
+  });
+});
+

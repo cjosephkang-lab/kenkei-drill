@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Result } from "./Result";
 import { Today } from "./Today";
 import { Question } from "./Question";
+import { Kyu2Question } from "./Kyu2Question";
 import type { FullQuestion } from "./types";
 import { loadRecords } from "../lib/records";
 
@@ -148,3 +149,86 @@ it("結果画面に全問の合計と実際の連続学習日数を表示する"
     vi.useRealTimers();
   }
 });
+
+describe("計算ミスの印", () => {
+  const kyu2: FullQuestion = {
+    ...question,
+    id: "382-2",
+    examId: "382",
+    subject: "kyu2",
+    no: 2,
+    points: 12,
+    kyu2: {
+      title: "計算",
+      problem: [{ t: "p", text: "利益を求めなさい。" }],
+      parts: [{ kind: "number", label: "(1)", a: 10800 }],
+    },
+  };
+  const stub = (values: Record<string, string>) =>
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: { getItem: (key: string) => values[key] ?? null, setItem: noop, removeItem: noop },
+    });
+  const render = (review: boolean) =>
+    renderToStaticMarkup(
+      <Kyu2Question
+        question={kyu2}
+        elapsed={0}
+        position={1}
+        total={1}
+        onFinish={() => true}
+        onBack={noop}
+        review={review}
+        onNext={noop}
+      />,
+    );
+
+  it("答え合わせで落とした欄がある時だけ印を出し、振り返りでは出さない", () => {
+    stub({ "kenkei-drill.kyu2-revealed.v1.382-2": "1" });
+    expect(render(false)).toContain("計算ミス（電卓の打ち間違いを含む）で落とした欄がある");
+    expect(render(true)).not.toContain("計算ミス（電卓の打ち間違いを含む）");
+    stub({
+      "kenkei-drill.kyu2-revealed.v1.382-2": "1",
+      "kenkei-drill.kyu2-draft.v1.382-2": JSON.stringify({ "0": "10800" }),
+    });
+    expect(render(false)).not.toContain("計算ミス（電卓の打ち間違いを含む）"); // 全問正解
+  });
+
+  it("付けた印は画面を離れて戻っても残る", () => {
+    stub({
+      "kenkei-drill.kyu2-revealed.v1.382-2": "1",
+      "kenkei-drill.kyu2-calc-miss.v1.382-2": "1",
+    });
+    expect(render(false)).toMatch(/<input type="checkbox" checked=""/);
+  });
+
+  it("2級のホームに直近14日の計算ミスの回数を出す", () => {
+    const at = new Date().toISOString();
+    const html = renderToStaticMarkup(
+      <Today
+        grade={2}
+        onGrade={noop}
+        index={{ version: 1, examDate: "2027-03-14", exams: [] }}
+        questions={[kyu2]}
+        records={{
+          questionRecords: {},
+          studySessions: [
+            { questionId: kyu2.id, subject: "kyu2", attemptId: "x", startedAt: at, completedAt: at, score: 0, points: 12, calcMiss: true },
+            { questionId: kyu2.id, subject: "kyu2", attemptId: "y", startedAt: at, completedAt: at, score: 12, points: 12 },
+          ],
+          mockScores: {},
+          settings: { dailyGoalMinutes: 60 },
+        }}
+        days={100}
+        todayMinutes={0}
+        onStart={noop}
+        onMode={noop}
+        onNavigate={noop}
+        onGoal={noop}
+      />,
+    );
+    expect(html).toContain("直近14日の計算ミス");
+    expect(html).toContain("1／2題");
+  });
+});
+

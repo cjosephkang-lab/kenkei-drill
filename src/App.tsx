@@ -171,7 +171,7 @@ function App() {
             : "今日の学習",
     );
   };
-  const finish = (value: number) => {
+  const finish = (value: number, calcMiss = false) => {
     if (!current || !study.startedAt) return false;
     const updated = completeQuestion(
       records,
@@ -180,6 +180,7 @@ function App() {
       study.activeStudy,
       study.startedAt,
       new Date().toISOString(),
+      calcMiss,
     );
     if (!persist(updated)) return false;
     study.clear();
