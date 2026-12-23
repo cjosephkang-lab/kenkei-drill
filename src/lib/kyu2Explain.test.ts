@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Kyu2Data } from "./kyu2";
-import { askPrompt, askUrl, explainByPart } from "./kyu2Explain";
+import { askPrompt, askUrl, explainByPart, openAsk } from "./kyu2Explain";
 
 const data: Kyu2Data = {
   title: "仕訳",
@@ -124,6 +124,32 @@ describe("ChatGPT に聞く文", () => {
     );
     expect(askUrl("あ".repeat(2600))).toContain("?q=");
     expect(askUrl("あ".repeat(4000))).toBe("https://chatgpt.com/");
+  });
+});
+
+describe("ChatGPT を開く先", () => {
+  const fakeWindow = (standalone?: boolean) => {
+    const opened: string[] = [];
+    const win = {
+      navigator: { standalone },
+      location: { href: "" },
+      open: (url: string) => void opened.push(url),
+    };
+    return { win: win as unknown as Window, opened };
+  };
+
+  it("iPhone のホーム画面から開いたアプリでは、Safari を指定して開く（アプリ内のブラウザを重ねない）", () => {
+    const { win, opened } = fakeWindow(true);
+    openAsk("短い", win);
+    expect(win.location.href).toBe(`x-safari-${askUrl("短い")}`);
+    expect(opened).toEqual([]);
+  });
+
+  it.each([undefined, false])("ブラウザで開いている時（standalone=%s）は、別タブで開く", (standalone) => {
+    const { win, opened } = fakeWindow(standalone);
+    openAsk("短い", win);
+    expect(opened).toEqual([askUrl("短い")]);
+    expect(win.location.href).toBe("");
   });
 });
 

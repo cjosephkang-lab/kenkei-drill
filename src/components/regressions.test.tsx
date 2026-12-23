@@ -4,6 +4,7 @@ import { Result } from "./Result";
 import { Today } from "./Today";
 import { Question } from "./Question";
 import { Kyu2Question } from "./Kyu2Question";
+import { AskGemini } from "./AskGemini";
 import type { FullQuestion } from "./types";
 import { loadRecords } from "../lib/records";
 
@@ -232,3 +233,10 @@ describe("計算ミスの印", () => {
   });
 });
 
+describe("解説について Gemini に聞く", () => {
+  it("聞く前はボタンだけを出す", () => {
+    const html = renderToStaticMarkup(<AskGemini prompt={() => "質問"} />);
+    expect(html).toContain("この解説を Gemini に聞く");
+    expect(html).not.toContain("API キー");
+  });
+});

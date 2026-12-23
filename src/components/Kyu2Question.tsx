@@ -10,10 +10,11 @@ import {
   type Kyu2Part,
   type Kyu2Unit,
 } from "../lib/kyu2";
-import { askPrompt, askUrl, explainByPart } from "../lib/kyu2Explain";
+import { askPrompt, explainByPart, openAsk } from "../lib/kyu2Explain";
 import { loadMemo, saveMemo } from "../lib/memo";
 import { autoCells, costCards, costKind, typedIntoAuto } from "../lib/costTable";
 import { entryCount, isSeisan, seisanAccounts, seisanInputs, typedIntoTable } from "../lib/seisan";
+import { AskGemini } from "./AskGemini";
 import { ImageViewer } from "./ImageViewer";
 import type { FullQuestion } from "./types";
 
@@ -74,12 +75,14 @@ function Block({ block }: { block: Kyu2Block }) {
   );
 }
 
-// TAC の解説の1節。「ChatGPT に聞く」は、問題・答え・この解説を1つの文にして chatgpt.com を開く（サブスクの ChatGPT で聞ける）
+// TAC の解説の1節。聞く時は、問題・答え・この解説を1つの文にして送る。Gemini はこの場に回答を出し、ChatGPT は chatgpt.com を開く（Gemini が使えない時の予備）
 function Explain({
   section,
+  prompt,
   onAsk,
 }: {
   section: Kyu2Explain;
+  prompt: () => string;
   onAsk: () => void;
 }) {
   return (
@@ -90,8 +93,9 @@ function Explain({
       {section.blocks.map((block, b) => (
         <Block block={block} key={b} />
       ))}
-      <button className="k2-ask" onClick={onAsk}>
-        この解説を ChatGPT に聞く
+      <AskGemini prompt={prompt} />
+      <button className="k2-ask-sub" onClick={onAsk}>
+        ChatGPT に聞く
       </button>
     </div>
   );
@@ -452,15 +456,17 @@ export function Kyu2Question({
       ? seisanAccounts(part).map((a) => [a.code, a.name, false])
       : [...names].map(([code, name]) => [code, name, true]);
   };
+  const promptOf = (section: Kyu2Explain) =>
+    askPrompt(data, `第${question.round}回 第${question.no}問`, section);
   const ask = (section: Kyu2Explain) => {
-    const text = askPrompt(data, `第${question.round}回 第${question.no}問`, section);
+    const text = promptOf(section);
     // Safari はタップの中でないとコピーも別タブも許さないので、待たずに両方を始める。コピーは入力欄に入らなかった時の予備
     const copied = navigator.clipboard?.writeText(text) ?? Promise.reject();
     copied.then(
       () => setAsked({ ok: true }),
       () => setAsked({ ok: false, text }),
     );
-    window.open(askUrl(text), "_blank");
+    openAsk(text, window);
   };
   const graded = gradeQuestion(data, question.points, inputs);
   const result = new Map(graded.units.map((unit) => [unit.key, unit]));
@@ -606,7 +612,7 @@ export function Kyu2Question({
                 explained.byPart
                   .get(i)
                   ?.map((section, n) => (
-                    <Explain key={n} section={section} onAsk={() => ask(section)} />
+                    <Explain key={n} section={section} prompt={() => promptOf(section)} onAsk={() => ask(section)} />
                   ))}
             </div>
           );
@@ -631,7 +637,7 @@ export function Kyu2Question({
               </p>
             </div>
             {explained.rest.map((section, n) => (
-              <Explain key={n} section={section} onAsk={() => ask(section)} />
+              <Explain key={n} section={section} prompt={() => promptOf(section)} onAsk={() => ask(section)} />
             ))}
             {asked?.ok && (
               <p className="k2-note">

@@ -79,3 +79,11 @@ export const askUrl = (text: string) => {
   const url = `https://chatgpt.com/?q=${encodeURIComponent(text)}`;
   return url.length <= MAX_URL ? url : "https://chatgpt.com/";
 };
+
+// iPhone のホーム画面から開いたアプリで別タブを開くと、アプリ内のブラウザが上に重なり、左上の×で閉じないと戻れない。
+// Safari を指定して開けば、画面の下端のスワイプで戻れる（navigator.standalone は iOS だけにある）
+export const openAsk = (text: string, win: Window) => {
+  const url = askUrl(text);
+  if ((win.navigator as Navigator & { standalone?: boolean }).standalone) win.location.href = `x-safari-${url}`;
+  else win.open(url, "_blank");
+};
