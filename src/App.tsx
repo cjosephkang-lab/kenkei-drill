@@ -59,6 +59,7 @@ function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [revealed, setRevealed] = useState(false);
+  const [returning, setReturning] = useState(false);
   const { session, begin: beginSession, advance, back, forward } = useSession();
   const study = useStudy(page, selectedId ?? undefined);
   const [loading, setLoading] = useState(false);
@@ -130,7 +131,9 @@ function App() {
     }
   };
   // review: 前の問題に戻って記録済みの大問を見る。学習時間は計らない（解きかけの大問の時間はそのまま残る）
-  const openQuestion = async (metadata: FullQuestion, review = false) => {
+  // back: 前の問題を見てから、解きかけの大問に戻る
+  const openQuestion = async (metadata: FullQuestion, review = false, back = false) => {
+    setReturning(back);
     if (!review) study.start(metadata.id);
     setSelectedId(metadata.id);
     setSelected({});
@@ -184,10 +187,16 @@ function App() {
     );
     return persist(updated);
   };
-  // もう一度解く: 今の得点を記録してから（初見の得点を残すため）、同じ大問を最初から計る
-  const retry = (value: number, calcMiss: boolean) => {
+  // 前回の未記録の得点を記録してから、同じ大問を最初から計る
+  const restart = (value: number, calcMiss: boolean) => {
     if (!current || !record(value, calcMiss)) return false;
     study.start(current.id, true);
+    return true;
+  };
+  const leave = (value: number, calcMiss: boolean) => {
+    if (!record(value, calcMiss)) return false;
+    study.clear();
+    setPage("home");
     return true;
   };
   const finish = (value: number, calcMiss = false) => {
@@ -204,7 +213,7 @@ function App() {
   };
   const goNext = () => {
     const next = forward();
-    void openQuestion(next, session.index + 1 < session.results.length);
+    void openQuestion(next, session.index + 1 < session.results.length, true);
   };
   if (!key) return <Unlock error={error} onUnlock={unlock} />;
   if (!index)
@@ -285,8 +294,10 @@ function App() {
         question={current}
         elapsed={study.elapsed}
         onFinish={finish}
-        onRetry={retry}
+        onRestart={restart}
+        onLeave={leave}
         review={reviewing(session)}
+        returning={returning}
         onPrev={session.index > 0 ? goPrev : undefined}
         onNext={goNext}
         position={session.index + 1}

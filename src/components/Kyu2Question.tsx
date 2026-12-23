@@ -1,5 +1,5 @@
 // 2級の問題画面: 問題文と表を文字で出し、答えを欄ごとに打ち込んで端末の中で採点する
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   accountNames,
   gradeQuestion,
@@ -387,9 +387,11 @@ export function Kyu2Question({
   position,
   total,
   onFinish,
-  onRetry,
+  onRestart,
+  onLeave,
   onBack,
   review,
+  returning,
   onPrev,
   onNext,
 }: {
@@ -398,9 +400,11 @@ export function Kyu2Question({
   position: number;
   total: number;
   onFinish: (score: number, calcMiss: boolean) => boolean;
-  onRetry: (score: number, calcMiss: boolean) => boolean;
+  onRestart: (score: number, calcMiss: boolean) => boolean;
+  onLeave: (score: number, calcMiss: boolean) => boolean;
   onBack: () => void;
   review: boolean; // 前の問題に戻って、記録済みの大問を見ている（記録は付け直さない）
+  returning: boolean; // 前の問題を見てから、解きかけの大問に戻ってきた（答え合わせの後の画面のまま見せる）
   onPrev?: () => void;
   onNext: () => void;
 }) {
@@ -482,8 +486,8 @@ export function Kyu2Question({
   }, [inputs, question.id, review]);
   const set = (key: string, value: string) =>
     setInputs((all) => ({ ...all, [key]: value }));
-  const finish = () => {
-    if (!onFinish(graded.score, calcMiss)) return; // 記録できなかった時は下書きを残す
+  const save = (record: typeof onFinish) => {
+    if (!record(graded.score, calcMiss)) return false; // 記録できなかった時は下書きを残す
     try {
       localStorage.setItem(answersKey(question.id), JSON.stringify(inputs));
       localStorage.removeItem(draftKey(question.id));
@@ -493,16 +497,21 @@ export function Kyu2Question({
     }
     localStorage.removeItem(revealedKey(question.id));
     localStorage.removeItem(calcMissKey(question.id));
+    return true;
   };
-  // 答え合わせの後に「記録して次へ」を押さずに閉じると、次に開いた時も答え合わせの後の画面になる。そこから解き直す
-  const retry = () => {
-    if (!onRetry(graded.score, calcMiss)) return;
+  // 答え合わせの後に × で閉じた時も得点を記録する
+  const close = () => {
+    if (!revealed || review || !save(onLeave)) onBack();
+  };
+  // 「学習する」などから開いた大問は、必ず解く前の状態で始める。答え合わせの後にアプリを終了して得点が未記録なら、
+  // 先に記録する（答えを見た後の得点を初見の得点にしない）
+  useLayoutEffect(() => {
+    if (review || returning || localStorage.getItem(revealedKey(question.id)) !== "1") return;
+    if (!onRestart(graded.score, calcMiss)) return;
     setInputs({});
     setCalcMiss(false);
     setRevealed(false);
-    setAsked(null);
-    window.scrollTo(0, 0);
-  };
+  }, []);
   const field = { inputs, set, revealed, result };
   const min = Math.floor(elapsed / 60);
   return (
@@ -516,7 +525,7 @@ export function Kyu2Question({
             {position} / {total}
           </div>
         </div>
-        <button className="q-close" aria-label="ホームに戻る" onClick={onBack}>
+        <button className="q-close" aria-label="ホームに戻る" onClick={close}>
           ×
         </button>
       </div>
@@ -538,14 +547,6 @@ export function Kyu2Question({
             </span>
           )}
         </div>
-        {revealed && !review && (
-          <div className="k2-retry">
-            <span>答え合わせ済みです</span>
-            <button className="k2-ask" onClick={retry}>
-              得点を記録して、もう一度解く
-            </button>
-          </div>
-        )}
         {data.problem.map((block, b) => (
           <Block block={block} key={b} />
         ))}
@@ -708,7 +709,7 @@ export function Kyu2Question({
             <button
               className="start-btn"
               style={{ marginTop: 16 }}
-              onClick={review ? onNext : finish}
+              onClick={review ? onNext : () => save(onFinish)}
             >
               {review ? "次の問題へ" : "記録して次へ"}
             </button>
