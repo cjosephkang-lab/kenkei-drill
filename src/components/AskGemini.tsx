@@ -5,12 +5,15 @@ import { answerOf, askGemini, GEMINI_KEY_STORAGE, GeminiError, userTurn, type Ge
 const ERRORS = {
   key: "API キーが使えませんでした。もう一度入力してください。",
   limit: "Gemini の無料枠の上限に達しました。時間をおくか、ChatGPT に聞いてください。",
+  timeout: "60秒待っても Gemini から応答がありませんでした。もう一度押してください。",
   other: "回答を取得できませんでした。通信を確認して、もう一度押してください。",
 };
 
 export function AskGemini({ prompt }: { prompt: () => string }) {
   const [turns, setTurns] = useState<GeminiTurn[]>([]);
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(""); // 書けた分から順に出す
+  const [timing, setTiming] = useState("");
   const [needKey, setNeedKey] = useState(false);
   const [keyText, setKeyText] = useState("");
   const [more, setMore] = useState("");
@@ -21,13 +24,22 @@ export function AskGemini({ prompt }: { prompt: () => string }) {
     const asked = [...turns, userTurn(text)];
     setBusy(true);
     setError("");
+    setWriting("");
+    setTiming("");
+    const start = performance.now();
+    const seconds = () => ((performance.now() - start) / 1000).toFixed(1);
+    let first = "";
     try {
-      const answer = await askGemini(key, asked);
+      const answer = await askGemini(key, asked, fetch, (text) => {
+        if (text) first ||= seconds();
+        setWriting(text);
+      });
+      setTiming(`表示開始まで ${first} 秒・全部で ${seconds()} 秒`);
       setTurns([...asked, answer]);
       setMore("");
     } catch (e) {
-      const kind = e instanceof GeminiError ? e.kind : "other";
-      setError(ERRORS[kind]);
+      const { kind, detail } = e instanceof GeminiError ? e : new GeminiError("other");
+      setError(`${ERRORS[kind]}${detail && `（${detail}）`}`);
       if (kind === "key") setNeedKey(true);
     } finally {
       setBusy(false);
@@ -61,6 +73,7 @@ export function AskGemini({ prompt }: { prompt: () => string }) {
           )
         ),
       )}
+      {timing && <p className="k2-note">{timing}</p>}
       {error && <p className="k2-note">{error}</p>}
       {needKey ? (
         <form
@@ -82,9 +95,12 @@ export function AskGemini({ prompt }: { prompt: () => string }) {
           <button className="k2-ask">保存して聞く</button>
         </form>
       ) : busy ? (
-        <p className="k2-note" role="status">
-          Gemini が回答を作成しています…
-        </p>
+        <>
+          {writing && <p className="k2-answer">{writing}</p>}
+          <p className="k2-note" role="status">
+            Gemini が回答を作成しています…
+          </p>
+        </>
       ) : turns.length ? (
         <form
           onSubmit={(e) => {
