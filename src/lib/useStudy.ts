@@ -24,10 +24,11 @@ export function useStudy(page: string, questionId?: string) {
     setActiveStudy(next);
     localStorage.setItem(ACTIVE_STUDY_KEY, JSON.stringify(next));
   };
-  const start = (id: string) => {
+  // fresh: 記録した直後の解き直し。記録済みの時間を引き継がない
+  const start = (id: string, fresh = false) => {
     const now = new Date().toISOString();
     const next = startStudy(
-      activeStudy?.questionId === id ? activeStudy : null,
+      !fresh && activeStudy?.questionId === id ? activeStudy : null,
       id,
       now,
       crypto.randomUUID(),

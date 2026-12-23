@@ -12,8 +12,6 @@ const ERRORS = {
 export function AskGemini({ prompt }: { prompt: () => string }) {
   const [turns, setTurns] = useState<GeminiTurn[]>([]);
   const [busy, setBusy] = useState(false);
-  const [writing, setWriting] = useState(""); // 書けた分から順に出す
-  const [timing, setTiming] = useState("");
   const [needKey, setNeedKey] = useState(false);
   const [keyText, setKeyText] = useState("");
   const [more, setMore] = useState("");
@@ -24,17 +22,8 @@ export function AskGemini({ prompt }: { prompt: () => string }) {
     const asked = [...turns, userTurn(text)];
     setBusy(true);
     setError("");
-    setWriting("");
-    setTiming("");
-    const start = performance.now();
-    const seconds = () => ((performance.now() - start) / 1000).toFixed(1);
-    let first = "";
     try {
-      const answer = await askGemini(key, asked, fetch, (text) => {
-        if (text) first ||= seconds();
-        setWriting(text);
-      });
-      setTiming(`表示開始まで ${first} 秒・全部で ${seconds()} 秒`);
+      const answer = await askGemini(key, asked);
       setTurns([...asked, answer]);
       setMore("");
     } catch (e) {
@@ -73,7 +62,6 @@ export function AskGemini({ prompt }: { prompt: () => string }) {
           )
         ),
       )}
-      {timing && <p className="k2-note">{timing}</p>}
       {error && <p className="k2-note">{error}</p>}
       {needKey ? (
         <form
@@ -95,12 +83,9 @@ export function AskGemini({ prompt }: { prompt: () => string }) {
           <button className="k2-ask">保存して聞く</button>
         </form>
       ) : busy ? (
-        <>
-          {writing && <p className="k2-answer">{writing}</p>}
-          <p className="k2-note" role="status">
-            Gemini が回答を作成しています…
-          </p>
-        </>
+        <p className="k2-note" role="status">
+          Gemini が回答を作成しています…
+        </p>
       ) : turns.length ? (
         <form
           onSubmit={(e) => {

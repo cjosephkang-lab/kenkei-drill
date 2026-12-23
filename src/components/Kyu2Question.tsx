@@ -387,6 +387,7 @@ export function Kyu2Question({
   position,
   total,
   onFinish,
+  onRetry,
   onBack,
   review,
   onPrev,
@@ -397,6 +398,7 @@ export function Kyu2Question({
   position: number;
   total: number;
   onFinish: (score: number, calcMiss: boolean) => boolean;
+  onRetry: (score: number, calcMiss: boolean) => boolean;
   onBack: () => void;
   review: boolean; // 前の問題に戻って、記録済みの大問を見ている（記録は付け直さない）
   onPrev?: () => void;
@@ -492,6 +494,15 @@ export function Kyu2Question({
     localStorage.removeItem(revealedKey(question.id));
     localStorage.removeItem(calcMissKey(question.id));
   };
+  // 答え合わせの後に「記録して次へ」を押さずに閉じると、次に開いた時も答え合わせの後の画面になる。そこから解き直す
+  const retry = () => {
+    if (!onRetry(graded.score, calcMiss)) return;
+    setInputs({});
+    setCalcMiss(false);
+    setRevealed(false);
+    setAsked(null);
+    window.scrollTo(0, 0);
+  };
   const field = { inputs, set, revealed, result };
   const min = Math.floor(elapsed / 60);
   return (
@@ -527,6 +538,14 @@ export function Kyu2Question({
             </span>
           )}
         </div>
+        {revealed && !review && (
+          <div className="k2-retry">
+            <span>答え合わせ済みです</span>
+            <button className="k2-ask" onClick={retry}>
+              得点を記録して、もう一度解く
+            </button>
+          </div>
+        )}
         {data.problem.map((block, b) => (
           <Block block={block} key={b} />
         ))}

@@ -171,7 +171,7 @@ function App() {
             : "今日の学習",
     );
   };
-  const finish = (value: number, calcMiss = false) => {
+  const record = (value: number, calcMiss: boolean) => {
     if (!current || !study.startedAt) return false;
     const updated = completeQuestion(
       records,
@@ -182,7 +182,16 @@ function App() {
       new Date().toISOString(),
       calcMiss,
     );
-    if (!persist(updated)) return false;
+    return persist(updated);
+  };
+  // もう一度解く: 今の得点を記録してから（初見の得点を残すため）、同じ大問を最初から計る
+  const retry = (value: number, calcMiss: boolean) => {
+    if (!current || !record(value, calcMiss)) return false;
+    study.start(current.id, true);
+    return true;
+  };
+  const finish = (value: number, calcMiss = false) => {
+    if (!current || !record(value, calcMiss)) return false;
     study.clear();
     const next = advance({ score: value, points: current.points });
     if (next) void openQuestion(next);
@@ -276,6 +285,7 @@ function App() {
         question={current}
         elapsed={study.elapsed}
         onFinish={finish}
+        onRetry={retry}
         review={reviewing(session)}
         onPrev={session.index > 0 ? goPrev : undefined}
         onNext={goNext}

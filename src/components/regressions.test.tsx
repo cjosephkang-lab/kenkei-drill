@@ -178,6 +178,7 @@ describe("計算ミスの印", () => {
         position={1}
         total={1}
         onFinish={() => true}
+        onRetry={() => true}
         onBack={noop}
         review={review}
         onNext={noop}
@@ -193,6 +194,14 @@ describe("計算ミスの印", () => {
       "kenkei-drill.kyu2-draft.v1.382-2": JSON.stringify({ "0": "10800" }),
     });
     expect(render(false)).not.toContain("計算ミス（電卓の打ち間違いを含む）"); // 全問正解
+  });
+
+  it("答え合わせ済みの大問は「もう一度解く」を出す。解く前と振り返りでは出さない", () => {
+    stub({});
+    expect(render(false)).not.toContain("もう一度解く");
+    stub({ "kenkei-drill.kyu2-revealed.v1.382-2": "1" });
+    expect(render(false)).toContain("もう一度解く");
+    expect(render(true)).not.toContain("もう一度解く");
   });
 
   it("付けた印は画面を離れて戻っても残る", () => {
