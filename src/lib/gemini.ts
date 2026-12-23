@@ -1,6 +1,7 @@
 // 解説について Gemini に聞く（アプリの画面から離れない）。API キーは端末の中だけに置き、コードにも URL にも入れない。
 // generateContent は会話を Google 側に保存しないので、毎回それまでの会話を全部送る
-const MODEL = "gemini-4-hydrogen"; // 無料枠で使えるモデル（2026-12-23 に公式の料金表で確認）
+// 無料枠で使えて一番速いモデル（2026-12-23 に公式の料金表とモデルの選び方で確認）。説明が物足りない時は gemini-helium（速さは次点）にする
+const MODEL = "gemini-3.5-flash-lite";
 const URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 export const GEMINI_KEY_STORAGE = "kenkei-drill.gemini-key.v1";
 
@@ -31,7 +32,7 @@ export const askGemini = async (key: string, turns: GeminiTurn[], post: typeof f
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: turns,
-        generationConfig: { thinkingConfig: { thinkingLevel: "medium" } },
+        generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } },
       }),
     });
     status = response.status;

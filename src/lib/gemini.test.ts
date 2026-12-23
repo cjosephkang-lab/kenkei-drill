@@ -21,6 +21,13 @@ describe("Gemini に聞く", () => {
     expect(JSON.parse(String(calls[0].init.body)).contents).toEqual([{ role: "user", parts: [{ text: "質問" }] }]);
   });
 
+  it("無料枠で一番速いモデルを、考える量を最小にして使う", async () => {
+    const { post, calls } = reply(200, { candidates: [{ content: model }] });
+    await askGemini("KEY", [userTurn("質問")], post);
+    expect(calls[0].url).toContain("/gemini-3.5-flash-lite:generateContent");
+    expect(JSON.parse(String(calls[0].init.body)).generationConfig.thinkingConfig.thinkingLevel).toBe("minimal");
+  });
+
   it("回答は受け取ったまま返す（次の質問で署名ごと送り返すため）。画面には考えた過程と ** を出さない", async () => {
     const { post } = reply(200, { candidates: [{ content: model }] });
     const turn = await askGemini("KEY", [userTurn("質問")], post);
