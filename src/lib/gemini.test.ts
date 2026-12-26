@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { answerOf, askGemini, GeminiError, userTurn } from "./gemini";
 
 const reply = (status: number, body: unknown) => {
@@ -53,6 +53,26 @@ describe("Gemini に聞く", () => {
       new Promise((_resolve, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason)))) as unknown as typeof fetch;
     const error = await askGemini("KEY", [userTurn("質問")], silent, 20).catch((e) => e);
     expect(error.kind).toBe("timeout");
+  });
+
+  it("考える量は low にし、120秒までは待つ（medium・60秒では、長い回答ができる前に中断していた）", async () => {
+    vi.useFakeTimers();
+    try {
+      let body = "";
+      const slow = ((_: string, init: RequestInit) => {
+        body = String(init.body);
+        return new Promise((resolve, reject) => {
+          init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
+          setTimeout(() => resolve(new Response(JSON.stringify({ candidates: [{ content: model }] }))), 119000);
+        });
+      }) as unknown as typeof fetch;
+      const asked = askGemini("KEY", [userTurn("質問")], slow).catch((e) => e);
+      await vi.advanceTimersByTimeAsync(119000);
+      expect(await asked).toEqual(model);
+      expect(JSON.parse(body).generationConfig.thinkingConfig.thinkingLevel).toBe("low");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("失敗の番号を残す（画面に出して原因を調べるため）", async () => {

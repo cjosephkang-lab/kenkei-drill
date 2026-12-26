@@ -5,7 +5,7 @@ import { answerOf, askGemini, GEMINI_KEY_STORAGE, GeminiError, userTurn, type Ge
 const ERRORS = {
   key: "API キーが使えませんでした。もう一度入力してください。",
   limit: "Gemini の無料枠の上限に達しました。時間をおくか、ChatGPT に聞いてください。",
-  timeout: "60秒待っても Gemini から応答がありませんでした。もう一度押してください。",
+  timeout: "120秒待っても Gemini から応答がありませんでした。もう一度押してください。",
   other: "回答を取得できませんでした。通信を確認して、もう一度押してください。",
 };
 

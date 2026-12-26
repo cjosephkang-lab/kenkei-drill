@@ -28,7 +28,7 @@ export const askGemini = async (
   key: string,
   turns: GeminiTurn[],
   post: typeof fetch = fetch,
-  timeoutMs = 60000, // これより長くかかったら中断する（無いと、応答が無い時に「作成しています」のまま終わらない）
+  timeoutMs = 120000, // これより長くかかったら中断する（無いと、応答が無い時に「作成しています」のまま終わらない）
 ): Promise<GeminiTurn> => {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
@@ -41,7 +41,7 @@ export const askGemini = async (
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: turns,
-        generationConfig: { thinkingConfig: { thinkingLevel: "medium" } },
+        generationConfig: { thinkingConfig: { thinkingLevel: "low" } }, // 正しい答えと解説を渡しているので深く考えさせない（medium は60秒を超えた。2026-12-27）
       }),
       signal: abort.signal,
     });
