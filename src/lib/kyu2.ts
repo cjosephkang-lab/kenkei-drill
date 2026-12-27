@@ -222,3 +222,20 @@ export const gradeQuestion = (
     score: total ? Math.round((points * correct) / total) : 0,
   };
 };
+
+// 答え合わせの前に出す確認の文。要らなければ null。押し間違いで低い得点が初見の得点に残るのを防ぐ（2026-12-27）
+// 丸ごと空欄の小問だけを知らせる。表の中の空欄は「そこに答えがある」というヒントになるので数えない
+export const revealWarning = (data: Kyu2Data, inputs: Kyu2Inputs): string | null => {
+  // ":n" で終わるキーは足した行の数で、入力ではない
+  const typed = Object.keys(inputs).filter((key) => !key.endsWith(":n") && inputs[key].trim());
+  const blank = data.parts
+    .filter((_, i) => !typed.some((key) => key === `${i}` || key.startsWith(`${i}:`)))
+    .map((part) => part.label);
+  if (blank.length) {
+    const rest = blank.length - 3;
+    const names = blank.slice(0, 3).join("、");
+    const text = rest > 0 ? `${names} ほか${rest}か所` : names;
+    return `${text}${/[)）]$/.test(text) ? " " : ""}が未入力です。`;
+  }
+  return data.parts.some(isSeisan) ? "精算表の入力は終わりましたか。" : null;
+};

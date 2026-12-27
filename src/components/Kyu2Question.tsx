@@ -4,6 +4,7 @@ import {
   accountNames,
   gradeQuestion,
   journalRows,
+  revealWarning,
   type Kyu2Block,
   type Kyu2Explain,
   type Kyu2Inputs,
@@ -11,6 +12,7 @@ import {
   type Kyu2Unit,
 } from "../lib/kyu2";
 import { askPrompt, explainByPart, openAsk } from "../lib/kyu2Explain";
+import { wrongStops } from "../lib/wrongStops";
 import { loadMemo, saveMemo } from "../lib/memo";
 import { autoCells, costCards, costKind, typedIntoAuto } from "../lib/costTable";
 import { entryCount, isSeisan, seisanAccounts, seisanInputs, typedIntoTable } from "../lib/seisan";
@@ -220,7 +222,7 @@ function Table({
         )}
         <tbody>
           {part.rows.map((row, r) => (
-            <tr key={r}>
+            <tr key={r} data-stop={`${i}:${r}`}>
               {row.map((cell, c) => {
                 if (typeof cell === "string") return <td key={c}>{cell}</td>;
                 const key = `${i}:${r}:${c}`;
@@ -349,7 +351,7 @@ function CostTable({
           {card.fields.map(([key, label]) => {
             const unit = result.get(key);
             return (
-              <label className={`k2-field ${revealed ? mark(unit) : ""}`} key={key}>
+              <label className={`k2-field ${revealed ? mark(unit) : ""}`} key={key} data-stop={key}>
                 <span>{label}</span>
                 <input
                   className="k2-amt mono"
@@ -450,6 +452,8 @@ export function Kyu2Question({
     }
   };
   const [picking, setPicking] = useState<string | null>(null);
+  const [stop, setStop] = useState(-1); // 「次の間違いへ」で最後に移動した所
+  const [warning, setWarning] = useState<string | null>(null); // 答え合わせの前の確認
   const [zoom, setZoom] = useState<string | null>(null);
   // コピーできた時は "ok"、できなかった時は質問の文（画面に出して手で写してもらう）
   const [asked, setAsked] = useState<{ ok: true } | { ok: false; text: string } | null>(null);
@@ -512,6 +516,16 @@ export function Kyu2Question({
     setCalcMiss(false);
     setRevealed(false);
   }, []);
+  const stops = revealed ? wrongStops(data, inputs, graded.units) : [];
+  const nextWrong = () => {
+    const n = (stop + 1) % stops.length;
+    const at = document.querySelector(`[data-stop="${stops[n]}"]`);
+    // 小問は問題文から読めるように上端に合わせる。表は行の中の最初の間違いを、左に固定した科目の列のすぐ右に出す（列に隠れると金額を読み違える）
+    const cell = at?.matches("tr") ? at.querySelector<HTMLElement>("td.ng") : null;
+    if (cell) cell.style.scrollMarginLeft = `${at!.querySelector("td")!.offsetWidth}px`;
+    (cell ?? at)?.scrollIntoView({ behavior: "smooth", block: at?.matches("tr, label") ? "center" : "start", inline: "start" });
+    setStop(n);
+  };
   const field = { inputs, set, revealed, result };
   const min = Math.floor(elapsed / 60);
   return (
@@ -529,7 +543,7 @@ export function Kyu2Question({
           ×
         </button>
       </div>
-      <div className="q-body">
+      <div className={`q-body ${revealed ? "k2-with-bar" : ""}`}>
         <div className="q-meta">
           <span className="chip cat">2級</span>
           <span className="chip src mono">
@@ -553,7 +567,7 @@ export function Kyu2Question({
         {data.parts.map((part, i) => {
           const unit = result.get(`${i}`);
           return (
-            <div className="k2-part" key={i}>
+            <div className="k2-part" key={i} data-stop={i}>
               <div className="k2-label">{part.label}</div>
               {part.prompt && <p className="k2-p">{part.prompt}</p>}
               {part.kind === "journal" && (
@@ -641,7 +655,11 @@ export function Kyu2Question({
           <button
             className="start-btn"
             style={{ marginTop: 20 }}
-            onClick={() => setRevealed(true)}
+            onClick={() => {
+              const text = revealWarning(data, inputs);
+              if (text) setWarning(text);
+              else setRevealed(true);
+            }}
           >
             答え合わせ
           </button>
@@ -721,6 +739,49 @@ export function Kyu2Question({
           </button>
         )}
       </div>
+      {revealed && (
+        <div className="k2-bar">
+          <div className="k2-bar-s">
+            <span className="mono">
+              <b>{graded.score}</b> / {question.points}点
+            </span>
+            <span>
+              {!stops.length
+                ? "すべて正解"
+                : stop < 0
+                  ? `間違い ${stops.length}か所`
+                  : `間違い ${stops.length}か所のうち ${stop + 1}か所目`}
+            </span>
+          </div>
+          {stops.length > 0 && (
+            <button className="k2-bar-b" onClick={nextWrong}>
+              {stop < 0 ? "間違いへ移動" : stop + 1 < stops.length ? "次の間違いへ ↓" : "最初の間違いへ ↑"}
+            </button>
+          )}
+        </div>
+      )}
+      {warning && (
+        <div className="k2-sheet-bg" onClick={() => setWarning(null)}>
+          <div className="k2-sheet" role="dialog" aria-modal="true" aria-label="答え合わせの確認" onClick={(e) => e.stopPropagation()}>
+            <p className="k2-p">
+              <b>{warning}</b>
+              {"\n答えを表示すると、この大問の得点が記録されます。"}
+            </p>
+            <button className="start-btn" onClick={() => setWarning(null)}>
+              入力に戻る
+            </button>
+            <button
+              className="home-btn"
+              onClick={() => {
+                setWarning(null);
+                setRevealed(true);
+              }}
+            >
+              答え合わせをする
+            </button>
+          </div>
+        </div>
+      )}
       {picking && (
         <div className="k2-sheet-bg" onClick={() => setPicking(null)}>
           <div className="k2-sheet" onClick={(e) => e.stopPropagation()}>

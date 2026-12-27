@@ -90,3 +90,8 @@ button,input,select { font:inherit; } button { -webkit-tap-highlight-color:trans
 .k2-field.ng input { border-color:var(--ng); background:var(--ng-soft); }
 .k2-entry { margin-top:10px; padding:10px 12px; border:1px solid var(--hair); border-radius:var(--rs); background:var(--sf); }
 .k2-entry > .k2-ex-h { margin-bottom:4px; }
+/* 2級の答え合わせの後: 得点と「次の間違いへ」を画面の下に固定する */
+.k2-bar { position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; align-items:center; gap:12px; max-width:480px; margin:0 auto; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--hair); background:var(--sf); box-shadow:0 -2px 8px rgba(31,28,23,.08); }
+.k2-bar-s { display:flex; flex:1; flex-direction:column; color:var(--ink2); font-size:12px; line-height:1.4; }.k2-bar-s b { color:var(--acc); font-size:20px; }
+.k2-bar-b { min-height:44px; padding:0 16px; border:0; border-radius:var(--rs); background:var(--acc); color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
+.q-body.k2-with-bar { padding-bottom:110px; }.k2-part { scroll-margin-top:8px; }

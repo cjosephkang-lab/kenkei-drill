@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   gradeQuestion,
   journalRows,
+  revealWarning,
   sumAmounts,
   toNumber,
   toSymbol,
@@ -199,5 +200,30 @@ describe("記号の採点", () => {
     };
     expect(gradeQuestion(data, 4, { "0": "b" }).score).toBe(4);
     expect(gradeQuestion(data, 4, {}).score).toBe(0);
+  });
+});
+
+describe("答え合わせの前の確認", () => {
+  const number = (label: string) => ({ kind: "number" as const, label, a: 1 });
+  const data: Kyu2Data = { title: "計算", problem: [], parts: ["(1)", "(2)", "(3)", "(4)", "(5)"].map(number) };
+  const all = { "0": "1", "1": "2", "2": "3", "3": "4", "4": "5" };
+
+  it("すべての小問に入力があれば確認しない（合っているかどうかは知らせない）", () => {
+    expect(revealWarning(data, all)).toBeNull();
+  });
+  it("丸ごと空欄の小問の名前を出す。4つ以上は残りの数にまとめる", () => {
+    expect(revealWarning(data, { ...all, "2": " " })).toBe("(3) が未入力です。");
+    expect(revealWarning(data, {})).toBe("(1)、(2)、(3) ほか2か所が未入力です。");
+  });
+  it("仕訳は1行でも入力があれば未入力にしない。行を足しただけなら未入力のまま", () => {
+    const one = { ...journal, parts: journal.parts.slice(0, 1) };
+    expect(revealWarning(one, { "0:d:0:c": "Ａ" })).toBeNull();
+    expect(revealWarning(one, { "0:d:n": "4" })).toBe("(1) が未入力です。");
+  });
+  it("精算表は、入力があっても毎回確認する（空欄の数はヒントになるので出さない）", () => {
+    const row = ["現金", "100", "", { a: [] }, { a: [] }, { a: [] }, { a: [] }, { a: [100] }, { a: [] }];
+    const seisan: Kyu2Data = { title: "精算表", problem: [], parts: [{ kind: "table", label: "精算表", rows: [row] }] };
+    expect(revealWarning(seisan, { "0:j:0:d:0:a": "100" })).toBe("精算表の入力は終わりましたか。");
+    expect(revealWarning(seisan, { "0:j:n": "3" })).toBe("精算表が未入力です。");
   });
 });
