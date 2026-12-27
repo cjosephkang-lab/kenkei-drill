@@ -1,5 +1,5 @@
 // 2級の問題画面: 問題文と表を文字で出し、答えを欄ごとに打ち込んで端末の中で採点する
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   accountNames,
   gradeQuestion,
@@ -12,6 +12,7 @@ import {
   type Kyu2Unit,
 } from "../lib/kyu2";
 import { askPrompt, explainByPart, openAsk } from "../lib/kyu2Explain";
+import { hasReference, usePeek } from "../lib/peek";
 import { wrongStops } from "../lib/wrongStops";
 import { loadMemo, saveMemo } from "../lib/memo";
 import { autoCells, costCards, costKind, typedIntoAuto } from "../lib/costTable";
@@ -383,6 +384,34 @@ function CostTable({
   );
 }
 
+// 入力しながら見る問題文。前に見ていた位置から開く（位置を合わせるのは開いた時だけ。描き直すたびに合わせるとスクロールが止まる）
+function Peek({ blocks, peek }: { blocks: Kyu2Block[]; peek: ReturnType<typeof usePeek> }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    panel.current!.scrollTop = peek.reading.current;
+  }, []);
+  return (
+    <div
+      className="k2-peek"
+      role="region"
+      aria-label="問題文"
+      style={{ top: peek.box.top, height: peek.box.height }}
+      ref={panel}
+      onScroll={(e) => {
+        peek.reading.current = e.currentTarget.scrollTop;
+      }}
+    >
+      <div className="k2-peek-h">
+        問題文
+        <button onClick={peek.toggle}>閉じる</button>
+      </div>
+      {blocks.map((block, b) => (
+        <Block block={block} key={b} />
+      ))}
+    </div>
+  );
+}
+
 export function Kyu2Question({
   question,
   elapsed,
@@ -445,6 +474,7 @@ export function Kyu2Question({
   };
   const setRevealed = (value: boolean) => {
     setRevealedState(value);
+    if (value) peek.close();
     try {
       localStorage.setItem(revealedKey(question.id), value ? "1" : "");
     } catch {
@@ -452,6 +482,8 @@ export function Kyu2Question({
     }
   };
   const [picking, setPicking] = useState<string | null>(null);
+  const peek = usePeek();
+  const canPeek = !revealed && hasReference(data);
   const [stop, setStop] = useState(-1); // 「次の間違いへ」で最後に移動した所
   const [warning, setWarning] = useState<string | null>(null); // 答え合わせの前の確認
   const [zoom, setZoom] = useState<string | null>(null);
@@ -543,7 +575,7 @@ export function Kyu2Question({
           ×
         </button>
       </div>
-      <div className={`q-body ${revealed ? "k2-with-bar" : ""}`}>
+      <div className={`q-body ${revealed || canPeek ? "k2-with-bar" : ""}`}>
         <div className="q-meta">
           <span className="chip cat">2級</span>
           <span className="chip src mono">
@@ -739,6 +771,17 @@ export function Kyu2Question({
           </button>
         )}
       </div>
+      {canPeek && (
+        <div className="k2-bar">
+          <div className="k2-bar-s">
+            第{question.round}回 第{question.no}問
+          </div>
+          <button className="k2-bar-b k2-bar-sub" onClick={peek.toggle}>
+            {peek.open ? "問題文を閉じる" : "問題文を見ながら入力"}
+          </button>
+        </div>
+      )}
+      {canPeek && peek.open && <Peek blocks={data.problem} peek={peek} />}
       {revealed && (
         <div className="k2-bar">
           <div className="k2-bar-s">
@@ -784,7 +827,7 @@ export function Kyu2Question({
       )}
       {picking && (
         <div className="k2-sheet-bg" onClick={() => setPicking(null)}>
-          <div className="k2-sheet" onClick={(e) => e.stopPropagation()}>
+          <div className="k2-sheet" style={canPeek && peek.open ? { maxHeight: `calc(100dvh - ${peek.box.height}px)` } : undefined} onClick={(e) => e.stopPropagation()}>
             <div className="k2-cap">勘定科目を選ぶ</div>
             <div className="k2-acc k2-acc-pick">
               {pickerOptions(picking).map(([code, name, shown]) => (

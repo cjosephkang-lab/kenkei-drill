@@ -95,3 +95,7 @@ button,input,select { font:inherit; } button { -webkit-tap-highlight-color:trans
 .k2-bar-s { display:flex; flex:1; flex-direction:column; color:var(--ink2); font-size:12px; line-height:1.4; }.k2-bar-s b { color:var(--acc); font-size:20px; }
 .k2-bar-b { min-height:44px; padding:0 16px; border:0; border-radius:var(--rs); background:var(--acc); color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
 .q-body.k2-with-bar { padding-bottom:110px; }.k2-part { scroll-margin-top:8px; }
+.k2-bar-sub { border:1px solid var(--acc-line); background:var(--acc-soft); color:var(--acc); }
+/* 入力しながら見る問題文。科目を選ぶ画面（z-index:30）を開いている間も見えるように上に置く */
+.k2-peek { position:fixed; left:0; right:0; z-index:31; max-width:480px; margin:0 auto; padding:0 16px 12px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; border-bottom:3px solid var(--acc-line); background:var(--bg); box-shadow:0 3px 8px rgba(31,28,23,.12); }
+.k2-peek-h { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; padding:6px 0; background:var(--bg); font-size:13px; font-weight:700; }.k2-peek-h button { min-height:40px; padding:0 14px; border:1px solid var(--acc-line); border-radius:var(--rs); background:var(--acc-soft); color:var(--acc); font-weight:700; cursor:pointer; }
