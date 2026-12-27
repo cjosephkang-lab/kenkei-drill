@@ -174,7 +174,7 @@ export function Today({
         <button className="mode" onClick={() => onNavigate("cats")}>
           <div className="m-t">{grade === 1 ? "科目別" : "大問別"}</div>
           <div className="m-s">
-            {grade === 1 ? "科目を選んで解く" : "第1〜5問を選んで解く"}
+            {grade === 1 ? "科目を選んで解く" : "大問と回を選んで解く"}
           </div>
           <div className="m-b">{grade === 1 ? "全3科目" : "全5問"}</div>
         </button>

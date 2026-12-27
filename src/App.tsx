@@ -277,6 +277,7 @@ function App() {
         records={records}
         onBack={() => setPage("home")}
         onStart={(subject, no) => beginMode("subject", subject, no)}
+        onPick={(question) => begin([question], `第${question.round}回 第${question.no}問`)}
       />
     ) : page === "mock" ? (
       <Mock

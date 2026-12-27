@@ -5,6 +5,7 @@ import { Today } from "./Today";
 import { Question } from "./Question";
 import { Kyu2Question } from "./Kyu2Question";
 import { AskGemini } from "./AskGemini";
+import { Cats, Rounds } from "./Cats";
 import type { FullQuestion } from "./types";
 import { loadRecords } from "../lib/records";
 
@@ -241,5 +242,39 @@ describe("解説について Gemini に聞く", () => {
     const html = renderToStaticMarkup(<AskGemini prompt={() => "質問"} />);
     expect(html).toContain("この解説を Gemini に聞く");
     expect(html).not.toContain("API キー");
+  });
+});
+
+describe("大問別で回を指定する", () => {
+  const of = (round: number, no = 2): FullQuestion => ({
+    ...question, id: `${round}2-${no}`, examId: `${round}2`, round, no, subject: "kyu2", points: 14,
+  });
+  const records = {
+    ...loadRecords(),
+    questionRecords: {
+      "372-2": {
+        questionId: "372-2", subject: "kyu2" as const, score: 8, points: 14, firstLook: true,
+        answeredAt: new Date(2026, 11, 23, 12).toISOString(),
+        nextReviewAt: new Date(2026, 11, 24, 12).toISOString(),
+      },
+    },
+  };
+
+  it("2級の大問を押すと回の一覧に進む（すぐには始まらない）", () => {
+    const html = renderToStaticMarkup(
+      <Cats questions={[of(38)]} grade={2} records={records} onBack={noop} onStart={noop} onPick={noop} />,
+    );
+    expect(html).toContain("回を選ぶ →");
+  });
+
+  it("回を新しい順に並べ、前回の得点と日付・復習の時期・まだ解いていないことを出す", () => {
+    const html = renderToStaticMarkup(
+      <Rounds title="第2問 計算" questions={[of(37), of(38)]} records={records} onBack={noop} onAll={noop} onPick={noop} />,
+    );
+    expect(html).toContain("第2問 計算");
+    expect(html).toContain("2題を続けて解く");
+    expect(html.indexOf("第38回")).toBeLessThan(html.indexOf("第37回"));
+    expect(html).toMatch(/第38回<\/h2><p>まだ解いていない</);
+    expect(html).toMatch(/第37回<\/h2><p>前回 8／14点（12\/23）・復習の時期</);
   });
 });
