@@ -33,7 +33,7 @@ describe("Gemini に聞く", () => {
     [403, { error: {} }, "key"],
     [429, { error: {} }, "limit"],
     [400, { error: {} }, "other"],
-    [503, { error: {} }, "other"],
+    [503, { error: {} }, "busy"],
     [200, { candidates: [] }, "other"],
   ])("失敗の種類を分ける（%s %j → %s）", async (status, body, kind) => {
     const { post } = reply(status, body);
@@ -42,10 +42,10 @@ describe("Gemini に聞く", () => {
     expect(error.kind).toBe(kind);
   });
 
-  it("通信できない時も other にする", async () => {
+  it("通信できない時は network にする", async () => {
     const post = (async () => { throw new TypeError("Load failed"); }) as unknown as typeof fetch;
     const error = await askGemini("KEY", [userTurn("質問")], post).catch((e) => e);
-    expect(error.kind).toBe("other");
+    expect(error.kind).toBe("network");
   });
 
   it("応答が無い時は、待ち続けずに中断する", async () => {
@@ -79,5 +79,34 @@ describe("Gemini に聞く", () => {
     const { post } = reply(503, { error: {} });
     const error = await askGemini("KEY", [userTurn("質問")], post).catch((e) => e);
     expect(error.detail).toBe("503");
+  });
+
+  // 1回目・2回目の応答を順に返す。Error を渡した回は通信が切れた扱い
+  const inOrder = (...replies: (number | Error)[]) => {
+    const urls: string[] = [];
+    const post = (async (url: string) => {
+      const now = replies[urls.push(url) - 1];
+      if (now instanceof Error) throw now;
+      return new Response(JSON.stringify(now === 200 ? { candidates: [{ content: model }] } : { error: {} }), { status: now });
+    }) as unknown as typeof fetch;
+    return { post, urls };
+  };
+
+  it.each([[503], [500], [new TypeError("Load failed")]])("混雑・通信切れ（%s）の時は、別のモデルに1回だけ聞き直す", async (first) => {
+    const { post, urls } = inOrder(first, 200);
+    expect(await askGemini("KEY", [userTurn("質問")], post)).toEqual(model);
+    expect(urls.map((url) => url.match(/models\/(.+):/)?.[1])).toEqual(["gemini-4-hydrogen", "gemini-helium"]);
+  });
+
+  it("2つのモデルが両方とも混雑していたら、そこで止めて busy にする", async () => {
+    const { post, urls } = inOrder(503, 503);
+    const error = await askGemini("KEY", [userTurn("質問")], post).catch((e) => e);
+    expect([error.kind, urls.length]).toEqual(["busy", 2]);
+  });
+
+  it.each([[200], [400], [403], [429]])("%s の時は聞き直さない", async (status) => {
+    const { post, urls } = inOrder(status);
+    await askGemini("KEY", [userTurn("質問")], post).catch((e) => e);
+    expect(urls).toHaveLength(1);
   });
 });

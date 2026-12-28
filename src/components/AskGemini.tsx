@@ -6,7 +6,9 @@ const ERRORS = {
   key: "API キーが使えませんでした。もう一度入力してください。",
   limit: "Gemini の無料枠の上限に達しました。時間をおくか、ChatGPT に聞いてください。",
   timeout: "120秒待っても Gemini から応答がありませんでした。もう一度押してください。",
-  other: "回答を取得できませんでした。通信を確認して、もう一度押してください。",
+  busy: "Google が混雑していて、回答を取得できませんでした。時間をおくか、ChatGPT に聞いてください。",
+  network: "Google との通信が切れました。Google が混雑しているか、電波が不安定です。時間をおくか、ChatGPT に聞いてください。",
+  other: "回答を取得できませんでした。もう一度押してください。",
 };
 
 export function AskGemini({ prompt }: { prompt: () => string }) {
