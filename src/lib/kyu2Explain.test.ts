@@ -138,11 +138,17 @@ describe("ChatGPT を開く先", () => {
     return { win: win as unknown as Window, opened };
   };
 
-  it("iPhone のホーム画面から開いたアプリでは、Safari を指定して開く（アプリ内のブラウザを重ねない）", () => {
+  it("iPhone のホーム画面から開いたアプリでは、ChatGPT アプリを開いて質問を渡す（ブラウザを開かない）", () => {
     const { win, opened } = fakeWindow(true);
     openAsk("短い", win);
-    expect(win.location.href).toBe(`x-safari-${askUrl("短い")}`);
+    expect(win.location.href).toBe(`com.openai.chat://chatgpt.com/?prompt=${encodeURIComponent("短い")}`);
     expect(opened).toEqual([]);
+  });
+
+  it("URL に入らない長い質問の時は、ChatGPT アプリだけを開く（質問はコピー済みなので貼り付ける）", () => {
+    const { win } = fakeWindow(true);
+    openAsk("あ".repeat(4000), win);
+    expect(win.location.href).toBe("com.openai.chat://chatgpt.com/");
   });
 
   it.each([undefined, false])("ブラウザで開いている時（standalone=%s）は、別タブで開く", (standalone) => {

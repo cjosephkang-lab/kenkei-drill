@@ -81,9 +81,10 @@ export const askUrl = (text: string) => {
 };
 
 // iPhone のホーム画面から開いたアプリで別タブを開くと、アプリ内のブラウザが上に重なり、左上の×で閉じないと戻れない。
-// Safari を指定して開けば、画面の下端のスワイプで戻れる（navigator.standalone は iOS だけにある）
+// ChatGPT アプリを名指しする URL なら、アプリに切り替わる（navigator.standalone は iOS だけにある）。
+// アプリで受け取れる形は https://chatgpt.com/.well-known/apple-app-site-association の ?prompt= に合わせた（2026-12-28。com.openai.chat:// 自体は公式の説明が無い）
 export const openAsk = (text: string, win: Window) => {
   const url = askUrl(text);
-  if ((win.navigator as Navigator & { standalone?: boolean }).standalone) win.location.href = `x-safari-${url}`;
+  if ((win.navigator as Navigator & { standalone?: boolean }).standalone) win.location.href = url.replace("https:", "com.openai.chat:").replace("?q=", "?prompt=");
   else win.open(url, "_blank");
 };
